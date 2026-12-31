@@ -1,0 +1,107 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "llm-local-deploy/manu/eval/gate_report.schema.json",
+  "title": "llm-eval-gatekeeper 门禁报告契约",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "generated_at",
+    "base_url",
+    "model",
+    "params",
+    "prompts",
+    "sampling",
+    "levels",
+    "verdict",
+    "comparability",
+    "resource_readings"
+  ],
+  "properties": {
+    "schema_version": { "const": "gate_report/1" },
+    "generated_at": { "type": "string", "description": "本机时间，%Y-%m-%dT%H:%M:%S%z" },
+    "base_url": { "type": "string" },
+    "model": { "type": "string", "description": "/v1/models 里的 id" },
+    "model_file": {
+      "type": "object",
+      "description": "模型权重真值；缺 md5 时该报告不得作为基线",
+      "properties": {
+        "name": { "type": "string" },
+        "md5": { "type": "string" },
+        "quant": { "type": "string", "description": "如 Q4_K_M / Q5_K_M / Q8_0 / AWQ" }
+      },
+      "required": ["name"]
+    },
+    "engine": { "type": "string", "description": "llama.cpp / vLLM / Ollama + 版本" },
+    "params": {
+      "type": "object",
+      "description": "服务端参数口径",
+      "properties": {
+        "ctx": { "type": "integer" },
+        "threads": { "type": "integer" },
+        "parallel": { "type": "integer" },
+        "batch": { "type": "integer" }
+      },
+      "required": ["ctx", "threads"]
+    },
+    "prompts": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string" },
+        "md5": { "type": "string" },
+        "n": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["path", "md5", "n"]
+    },
+    "sampling": {
+      "type": "object",
+      "properties": {
+        "temperature": { "type": "number" },
+        "top_p": { "type": "number" },
+        "seed": { "type": ["integer", "null"] },
+        "max_tokens": { "type": "integer" }
+      },
+      "required": ["temperature", "top_p", "max_tokens"]
+    },
+    "levels": {
+      "type": "object",
+      "description": "L1 冒烟 / L2 性能 / L3 质量；未跑的层写 null 并在 notes 说明",
+      "properties": {
+        "L1": { "type": ["object", "null"] },
+        "L2": { "type": ["object", "null"] },
+        "L3": { "type": ["object", "null"] }
+      },
+      "required": ["L1", "L2", "L3"]
+    },
+    "verdict": { "enum": ["PASS", "FAIL", "INCOMPARABLE"] },
+    "comparability": {
+      "type": "object",
+      "description": "与基线同源可比的逐项自证；任一项 false ⇒ verdict 必须 INCOMPARABLE",
+      "properties": {
+        "baseline_report": { "type": "string" },
+        "same_model_file_md5": { "type": "boolean" },
+        "same_prompts_md5": { "type": "boolean" },
+        "same_ctx": { "type": "boolean" },
+        "same_threads": { "type": "boolean" },
+        "same_sampling": { "type": "boolean" },
+        "same_concurrency": { "type": "boolean" }
+      },
+      "required": [
+        "same_prompts_md5",
+        "same_ctx",
+        "same_threads",
+        "same_sampling",
+        "same_concurrency"
+      ]
+    },
+    "resource_readings": {
+      "type": "object",
+      "description": "resource_gate.sh 的 before / after 读数（贴 JSON 模式输出）",
+      "properties": {
+        "before": { "type": "object" },
+        "after": { "type": "object" }
+      },
+      "required": ["before", "after"]
+    },
+    "notes": { "type": "array", "items": { "type": "string" } }
+  }
+}

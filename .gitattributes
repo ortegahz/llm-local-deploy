@@ -1,0 +1,5 @@
+# 钉住行尾：memory 与冻结件不做 checkout 归一化，避免 md5 假漂移。
+* text=auto
+manu/memory/** -text
+manu/eval/** -text
+manu/skills/** -text
